@@ -7,6 +7,8 @@ import { type Request, type Response, type NextFunction } from 'express'
 import { AllHtmlEntities as Entities } from 'html-entities'
 import config from 'config'
 import fs from 'node:fs/promises'
+// @ts-expect-error FIXME due to non-existing type definitions for notevil
+import { eval as safeEval } from 'notevil'
 
 import * as challengeUtils from '../lib/challengeUtils'
 import { themes } from '../views/themes/themes'
@@ -58,7 +60,10 @@ export function getUserProfile () {
         if (!code) {
           throw new Error('Username is null')
         }
-        username = eval(code) // eslint-disable-line no-eval
+        if (/process|require|exec|spawn|constructor|prototype|global|Function|eval/i.test(code)) {
+          throw new Error('Forbidden keyword in expression')
+        }
+        username = safeEval(code)
       } catch (err) {
         username = '\\' + username
       }
